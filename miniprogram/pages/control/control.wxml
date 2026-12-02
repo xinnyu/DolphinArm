@@ -1,0 +1,34 @@
+<view class="page-shell control-page">
+  <image class="arm-icon" src="/assets/arm-icon.png" mode="aspectFit" bindtap="handleIconTap" />
+
+  <view class="top-actions">
+    <button class="plain-button" bindtap="backToOrigin">回原点</button>
+    <button class="plain-button" bindtap="openTeachMode">示教模式</button>
+  </view>
+
+  <view class="slider-stack">
+    <view wx:for="{{controls}}" wx:key="key" class="slider-block">
+      <text class="slider-label">
+        {{item.title}} ({{item.min}}{{item.unit}}-{{item.max}}{{item.unit}}): {{item.value}}{{item.unit}}
+      </text>
+      <slider
+        min="{{item.min}}"
+        max="{{item.max}}"
+        step="1"
+        value="{{item.value}}"
+        block-size="24"
+        activeColor="#2376d9"
+        backgroundColor="rgba(255,255,255,0.52)"
+        data-key="{{item.key}}"
+        bindchanging="previewSlider"
+        bindchange="commitSlider"
+      />
+    </view>
+  </view>
+
+  <view class="preset-row">
+    <button class="plain-button preset-button" data-preset="action1" bindtap="applyPreset">动作1</button>
+    <button class="plain-button preset-button" data-preset="action2" bindtap="applyPreset">动作2</button>
+    <button class="plain-button preset-button" data-preset="action3" bindtap="applyPreset">动作3</button>
+  </view>
+</view>

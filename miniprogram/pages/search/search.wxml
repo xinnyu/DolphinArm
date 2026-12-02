@@ -1,0 +1,36 @@
+<view class="page-shell search-page">
+  <view class="header">
+    <text class="title">海豚机械臂</text>
+    <image class="arm-icon" src="/assets/arm-icon.png" mode="aspectFit" bindtap="handleIconTap" />
+    <text class="subtitle">阿奇&amp;小智联合教学</text>
+  </view>
+
+  <scroll-view class="device-list" scroll-y enhanced show-scrollbar="{{false}}">
+    <block wx:if="{{devices.length}}">
+      <button
+        wx:for="{{devices}}"
+        wx:key="deviceId"
+        class="device-row"
+        data-index="{{index}}"
+        bindtap="connectDevice"
+      >
+        <view class="device-main">
+          <text class="device-name">{{item.displayName}}</text>
+          <text wx:if="{{item.isTarget}}" class="target-badge">目标设备</text>
+        </view>
+        <text class="device-distance">{{item.distanceText}}</text>
+      </button>
+    </block>
+    <view wx:else class="empty-state">
+      <text>{{discovering ? '正在搜索附近蓝牙设备' : '还没有搜索到设备'}}</text>
+    </view>
+  </scroll-view>
+
+  <button
+    class="primary-button search-button {{pulse ? 'pulse' : ''}}"
+    disabled="{{discovering && remainingSeconds > 0}}"
+    bindtap="searchDevices"
+  >
+    {{searchButtonText}}
+  </button>
+</view>

@@ -1,0 +1,103 @@
+.teach-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 34rpx;
+}
+
+.dpad {
+  position: relative;
+  align-self: center;
+  width: 560rpx;
+  height: 560rpx;
+  border-radius: 50%;
+  background: rgba(38, 119, 204, 0.42);
+  box-shadow: 0 18rpx 34rpx rgba(32, 65, 94, 0.2);
+}
+
+.arrow-button,
+.reset-button {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 72rpx;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 4rpx 12rpx rgba(26, 52, 76, 0.22);
+}
+
+.arrow-button::after,
+.reset-button::after {
+  border: 0;
+}
+
+.arrow-button {
+  width: 140rpx;
+  height: 140rpx;
+}
+
+.reset-button {
+  left: 200rpx;
+  top: 200rpx;
+  width: 160rpx;
+  height: 160rpx;
+  font-size: 84rpx;
+}
+
+.up {
+  left: 210rpx;
+  top: 28rpx;
+}
+
+.left {
+  left: 34rpx;
+  top: 210rpx;
+}
+
+.right {
+  right: 34rpx;
+  top: 210rpx;
+}
+
+.down {
+  left: 210rpx;
+  bottom: 28rpx;
+}
+
+.depth-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 42rpx;
+  padding: 0 76rpx;
+}
+
+.depth-button {
+  border-radius: 22rpx;
+}
+
+.slider-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+  padding-top: 4rpx;
+}
+
+.slider-block {
+  min-height: 112rpx;
+}
+
+.slider-label {
+  display: block;
+  padding-bottom: 6rpx;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 40rpx;
+  text-align: center;
+  text-shadow: 0 2rpx 6rpx rgba(30, 44, 58, 0.18);
+}

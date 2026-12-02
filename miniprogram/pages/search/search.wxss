@@ -1,0 +1,105 @@
+.search-page {
+  display: flex;
+  flex-direction: column;
+  gap: 32rpx;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14rpx;
+  padding-top: 18rpx;
+}
+
+.title {
+  font-size: 52rpx;
+  font-weight: 800;
+  color: rgba(18, 25, 31, 0.92);
+}
+
+.arm-icon {
+  width: 168rpx;
+  height: 168rpx;
+}
+
+.subtitle {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: rgba(18, 25, 31, 0.72);
+}
+
+.device-list {
+  flex: 1;
+  min-height: 420rpx;
+  max-height: 760rpx;
+}
+
+.device-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 104rpx;
+  margin: 0 0 18rpx;
+  padding: 22rpx 26rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 8rpx 18rpx rgba(39, 60, 74, 0.12);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.device-row::after {
+  border: 0;
+}
+
+.device-main {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  min-width: 0;
+}
+
+.device-name {
+  max-width: 410rpx;
+  overflow: hidden;
+  color: rgba(18, 25, 31, 0.92);
+  font-size: 30rpx;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-badge {
+  padding: 6rpx 12rpx;
+  border-radius: 999rpx;
+  background: rgba(35, 118, 217, 0.14);
+  color: #1e65b8;
+  font-size: 22rpx;
+}
+
+.device-distance {
+  flex: 0 0 auto;
+  color: rgba(18, 25, 31, 0.52);
+  font-size: 24rpx;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 420rpx;
+  color: rgba(18, 25, 31, 0.55);
+  font-size: 28rpx;
+}
+
+.search-button {
+  transform: scale(1);
+  transition: transform 0.3s ease;
+}
+
+.search-button.pulse {
+  transform: scale(1.05);
+}

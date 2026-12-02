@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "pages/search/search",
+    "pages/control/control",
+    "pages/teach/teach"
+  ],
+  "window": {
+    "navigationBarTitleText": "海豚机械臂",
+    "navigationBarBackgroundColor": "#6f879a",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#edf4f9"
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

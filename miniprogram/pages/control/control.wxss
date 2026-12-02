@@ -1,0 +1,56 @@
+.control-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 28rpx;
+}
+
+.arm-icon {
+  align-self: center;
+  width: 188rpx;
+  height: 188rpx;
+  border-radius: 28rpx;
+}
+
+.top-actions,
+.preset-row {
+  display: grid;
+  gap: 24rpx;
+}
+
+.top-actions {
+  grid-template-columns: 1fr 1fr;
+}
+
+.preset-row {
+  grid-template-columns: repeat(3, 1fr);
+  padding-top: 16rpx;
+}
+
+.preset-button {
+  min-height: 86rpx;
+  border-radius: 20rpx;
+  font-size: 28rpx;
+  line-height: 86rpx;
+}
+
+.slider-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.slider-block {
+  min-height: 108rpx;
+}
+
+.slider-label {
+  display: block;
+  padding-bottom: 6rpx;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 40rpx;
+  text-align: center;
+  text-shadow: 0 2rpx 6rpx rgba(30, 44, 58, 0.18);
+}

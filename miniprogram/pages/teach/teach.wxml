@@ -1,0 +1,77 @@
+<view class="page-shell teach-page">
+  <view class="dpad" catchtouchcancel="stopMove">
+    <button
+      class="arrow-button up"
+      data-action="up"
+      catchtouchstart="startMove"
+      catchtouchend="stopMove"
+    >↑</button>
+    <button
+      class="arrow-button left"
+      data-action="left"
+      catchtouchstart="startMove"
+      catchtouchend="stopMove"
+    >←</button>
+    <button class="reset-button" bindtap="resetTeaching">↻</button>
+    <button
+      class="arrow-button right"
+      data-action="right"
+      catchtouchstart="startMove"
+      catchtouchend="stopMove"
+    >→</button>
+    <button
+      class="arrow-button down"
+      data-action="down"
+      catchtouchstart="startMove"
+      catchtouchend="stopMove"
+    >↓</button>
+  </view>
+
+  <view class="depth-row">
+    <button
+      class="plain-button depth-button"
+      data-action="forward"
+      catchtouchstart="startMove"
+      catchtouchend="stopMove"
+      catchtouchcancel="stopMove"
+    >前</button>
+    <button
+      class="plain-button depth-button"
+      data-action="backward"
+      catchtouchstart="startMove"
+      catchtouchend="stopMove"
+      catchtouchcancel="stopMove"
+    >后</button>
+  </view>
+
+  <view class="slider-stack">
+    <view class="slider-block">
+      <text class="slider-label">夹爪 (0°-37°): {{gripperValue}}°</text>
+      <slider
+        min="0"
+        max="37"
+        step="1"
+        value="{{gripperValue}}"
+        block-size="24"
+        activeColor="#2376d9"
+        backgroundColor="rgba(255,255,255,0.52)"
+        bindchanging="previewGripper"
+        bindchange="commitGripper"
+      />
+    </view>
+    <view class="slider-block">
+      <text class="slider-label">直线轴 (0-1500): {{linearAxisValue}}</text>
+      <slider
+        min="0"
+        max="1500"
+        step="1"
+        value="{{linearAxisValue}}"
+        block-size="24"
+        activeColor="#2376d9"
+        backgroundColor="rgba(255,255,255,0.52)"
+        bindchanging="previewLinearAxis"
+        bindchange="commitLinearAxis"
+      />
+    </view>
+  </view>
+</view>

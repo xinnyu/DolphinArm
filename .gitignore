@@ -86,3 +86,8 @@ fastlane/test_output
 iOSInjectionProject/
 
 # End of https://www.toptal.com/developers/gitignore/api/swift
+
+### WeChat Miniprogram / Node ###
+project.private.config.json
+node_modules/
+.DS_Store

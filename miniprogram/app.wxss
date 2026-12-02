@@ -1,0 +1,49 @@
+page {
+  min-height: 100%;
+  background: linear-gradient(180deg, #8a969d 0%, #dfeef8 100%);
+  color: #17212b;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+}
+
+button {
+  margin: 0;
+}
+
+.page-shell {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 36rpx 30rpx calc(36rpx + env(safe-area-inset-bottom));
+}
+
+.primary-button,
+.plain-button {
+  min-height: 92rpx;
+  border-radius: 24rpx;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 92rpx;
+  box-shadow: 0 12rpx 28rpx rgba(34, 72, 108, 0.2);
+}
+
+.primary-button {
+  background: linear-gradient(90deg, #6b54ce 0%, #2376d9 100%);
+}
+
+.plain-button {
+  background: rgba(38, 119, 204, 0.52);
+}
+
+.primary-button[disabled],
+.plain-button[disabled] {
+  background: rgba(91, 101, 109, 0.5);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.muted {
+  color: rgba(23, 33, 43, 0.58);
+}
+
+.toast-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}

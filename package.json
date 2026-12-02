@@ -1,0 +1,9 @@
+{
+  "name": "dolphin-arm-miniprogram",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "verify:miniprogram": "node scripts/verify-miniprogram.js"
+  }
+}
