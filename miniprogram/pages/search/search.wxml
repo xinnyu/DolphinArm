@@ -1,36 +1,75 @@
 <view class="page-shell search-page">
-  <view class="header">
-    <text class="title">海豚机械臂</text>
-    <image class="arm-icon" src="/assets/arm-icon.png" mode="aspectFit" bindtap="handleIconTap" />
-    <text class="subtitle">阿奇&amp;小智联合教学</text>
+  <view class="hero-card panel-card">
+    <view class="hero-top">
+      <view class="brand-badge mono">DOLPHIN · ARM // BLE</view>
+      <view class="target-spec mono">TARGET: Mini-Arm</view>
+    </view>
+
+    <view class="hero-main">
+      <view class="icon-frame" bindtap="handleIconTap">
+        <image class="arm-icon" src="/assets/arm-icon.png" mode="aspectFit" />
+      </view>
+      <view class="hero-copy">
+        <text class="title">海豚机械臂</text>
+        <text class="subtitle">阿奇&amp;小智联合教学 · 无线控制台</text>
+      </view>
+    </view>
+
+    <view class="scan-status-strip">
+      <view class="status-dot {{status === 'searching' ? 'warn' : (targetFound ? 'online' : (status === 'failed' || status === 'timedOut' ? 'danger' : ''))}}"></view>
+      <text class="status-label mono">{{statusText}}</text>
+    </view>
   </view>
 
-  <scroll-view class="device-list" scroll-y enhanced show-scrollbar="{{false}}">
+  <view class="list-header">
+    <text class="section-title">附近蓝牙节点</text>
+    <text class="section-count mono">{{devices.length}} FOUND</text>
+  </view>
+
+  <scroll-view class="device-list panel-card" scroll-y enhanced show-scrollbar="{{false}}">
     <block wx:if="{{devices.length}}">
       <button
         wx:for="{{devices}}"
         wx:key="deviceId"
-        class="device-row"
+        class="device-row {{item.isTarget ? 'is-target' : ''}} {{connectingId === item.deviceId ? 'is-connecting' : ''}}"
+        hover-class="device-row-hover"
         data-index="{{index}}"
         bindtap="connectDevice"
       >
-        <view class="device-main">
-          <text class="device-name">{{item.displayName}}</text>
-          <text wx:if="{{item.isTarget}}" class="target-badge">目标设备</text>
+        <view class="device-left">
+          <view class="device-title-line">
+            <text class="device-name">{{item.displayName}}</text>
+            <text wx:if="{{item.isTarget}}" class="target-tag mono">TARGET</text>
+          </view>
+          <text class="device-meta mono">{{item.rssiText}} · {{item.distanceText}}</text>
         </view>
-        <text class="device-distance">{{item.distanceText}}</text>
+
+        <view class="device-right">
+          <view class="signal-bars">
+            <view class="bar b1 {{item.signalBars >= 1 ? 'active' : ''}}"></view>
+            <view class="bar b2 {{item.signalBars >= 2 ? 'active' : ''}}"></view>
+            <view class="bar b3 {{item.signalBars >= 3 ? 'active' : ''}}"></view>
+            <view class="bar b4 {{item.signalBars >= 4 ? 'active' : ''}}"></view>
+          </view>
+          <text class="connect-hint mono">{{item.isTarget ? 'CONNECT' : 'LOCKED'}}</text>
+        </view>
       </button>
     </block>
     <view wx:else class="empty-state">
-      <text>{{discovering ? '正在搜索附近蓝牙设备' : '还没有搜索到设备'}}</text>
+      <view class="radar-ring {{discovering ? 'active' : ''}}"></view>
+      <text class="empty-title">{{discovering ? '正在扫描周边蓝牙外设' : '暂未发现可用设备'}}</text>
+      <text class="empty-desc">请确认 Mini-Arm 已上电且手机蓝牙已开启</text>
     </view>
   </scroll-view>
 
-  <button
-    class="primary-button search-button {{pulse ? 'pulse' : ''}}"
-    disabled="{{discovering && remainingSeconds > 0}}"
-    bindtap="searchDevices"
-  >
-    {{searchButtonText}}
-  </button>
+  <view class="footer-bar">
+    <button
+      class="console-btn primary search-btn {{pulse ? 'pulse' : ''}}"
+      hover-class="console-btn-hover"
+      disabled="{{discovering && remainingSeconds > 0}}"
+      bindtap="searchDevices"
+    >
+      {{searchButtonText}}
+    </button>
+  </view>
 </view>

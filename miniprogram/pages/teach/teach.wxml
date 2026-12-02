@@ -1,77 +1,178 @@
 <view class="page-shell teach-page">
-  <view class="dpad" catchtouchcancel="stopMove">
-    <button
-      class="arrow-button up"
-      data-action="up"
-      catchtouchstart="startMove"
-      catchtouchend="stopMove"
-    >↑</button>
-    <button
-      class="arrow-button left"
-      data-action="left"
-      catchtouchstart="startMove"
-      catchtouchend="stopMove"
-    >←</button>
-    <button class="reset-button" bindtap="resetTeaching">↻</button>
-    <button
-      class="arrow-button right"
-      data-action="right"
-      catchtouchstart="startMove"
-      catchtouchend="stopMove"
-    >→</button>
-    <button
-      class="arrow-button down"
-      data-action="down"
-      catchtouchstart="startMove"
-      catchtouchend="stopMove"
-    >↓</button>
+  <view class="telemetry-bar">
+    <view class="telemetry-left">
+      <view class="status-dot {{statusTone}}"></view>
+      <view class="telemetry-meta">
+        <text class="telemetry-title">{{statusLabel}}</text>
+        <text class="telemetry-frame mono">TX {{lastTxHex}}</text>
+      </view>
+    </view>
+    <view class="telemetry-actions">
+      <button class="chip-btn danger mono" bindtap="handleEmergencyStop">急停 STOP</button>
+    </view>
   </view>
 
-  <view class="depth-row">
-    <button
-      class="plain-button depth-button"
-      data-action="forward"
-      catchtouchstart="startMove"
-      catchtouchend="stopMove"
-      catchtouchcancel="stopMove"
-    >前</button>
-    <button
-      class="plain-button depth-button"
-      data-action="backward"
-      catchtouchstart="startMove"
-      catchtouchend="stopMove"
-      catchtouchcancel="stopMove"
-    >后</button>
+  <view class="vector-strip panel-card">
+    <view class="vector-cell {{activeX ? 'active' : ''}}">
+      <text class="vector-label mono">AXIS X</text>
+      <text class="vector-val mono">{{vectorX}}</text>
+    </view>
+    <view class="vector-cell {{activeY ? 'active' : ''}}">
+      <text class="vector-label mono">AXIS Y</text>
+      <text class="vector-val mono">{{vectorY}}</text>
+    </view>
+    <view class="vector-cell {{activeZ ? 'active' : ''}}">
+      <text class="vector-label mono">AXIS Z</text>
+      <text class="vector-val mono">{{vectorZ}}</text>
+    </view>
+  </view>
+
+  <view class="pendant-stage panel-card" catchtouchmove="noop">
+    <view class="dpad" catchtouchmove="noop" catchtouchcancel="stopMove">
+      <view class="dpad-ring"></view>
+      <button
+        class="pad-key up {{activeAction === 'up' ? 'active' : ''}}"
+        data-action="up"
+        catchtouchstart="startMove"
+        catchtouchmove="noop"
+        catchtouchend="stopMove"
+        catchtouchcancel="stopMove"
+      >
+        <text class="pad-arrow">▲</text>
+        <text class="pad-code mono">Y+</text>
+      </button>
+
+      <button
+        class="pad-key left {{activeAction === 'left' ? 'active' : ''}}"
+        data-action="left"
+        catchtouchstart="startMove"
+        catchtouchmove="noop"
+        catchtouchend="stopMove"
+        catchtouchcancel="stopMove"
+      >
+        <text class="pad-arrow">◀</text>
+        <text class="pad-code mono">X-</text>
+      </button>
+
+      <button class="reset-core" hover-class="reset-core-hover" bindtap="handleResetTap">
+        <text class="reset-glyph">↻</text>
+        <text class="reset-label mono">RESET</text>
+      </button>
+
+      <button
+        class="pad-key right {{activeAction === 'right' ? 'active' : ''}}"
+        data-action="right"
+        catchtouchstart="startMove"
+        catchtouchmove="noop"
+        catchtouchend="stopMove"
+        catchtouchcancel="stopMove"
+      >
+        <text class="pad-arrow">▶</text>
+        <text class="pad-code mono">X+</text>
+      </button>
+
+      <button
+        class="pad-key down {{activeAction === 'down' ? 'active' : ''}}"
+        data-action="down"
+        catchtouchstart="startMove"
+        catchtouchmove="noop"
+        catchtouchend="stopMove"
+        catchtouchcancel="stopMove"
+      >
+        <text class="pad-code mono">Y-</text>
+        <text class="pad-arrow">▼</text>
+      </button>
+    </view>
+
+    <view class="depth-row">
+      <button
+        class="depth-key {{activeAction === 'forward' ? 'active' : ''}}"
+        data-action="forward"
+        catchtouchstart="startMove"
+        catchtouchmove="noop"
+        catchtouchend="stopMove"
+        catchtouchcancel="stopMove"
+      >
+        <text class="depth-title">前</text>
+        <text class="depth-code mono">Z +1</text>
+      </button>
+      <button
+        class="depth-key {{activeAction === 'backward' ? 'active' : ''}}"
+        data-action="backward"
+        catchtouchstart="startMove"
+        catchtouchmove="noop"
+        catchtouchend="stopMove"
+        catchtouchcancel="stopMove"
+      >
+        <text class="depth-title">后</text>
+        <text class="depth-code mono">Z -1</text>
+      </button>
+    </view>
   </view>
 
   <view class="slider-stack">
-    <view class="slider-block">
-      <text class="slider-label">夹爪 (0°-37°): {{gripperValue}}°</text>
-      <slider
-        min="0"
-        max="37"
-        step="1"
-        value="{{gripperValue}}"
-        block-size="24"
-        activeColor="#2376d9"
-        backgroundColor="rgba(255,255,255,0.52)"
-        bindchanging="previewGripper"
-        bindchange="commitGripper"
-      />
+    <view class="axis-card panel-card">
+      <view class="axis-header">
+        <view class="axis-name-wrap">
+          <text class="axis-title">夹爪</text>
+          <text class="axis-code mono">CMD 0x04</text>
+        </view>
+        <view class="axis-value-wrap">
+          <text class="axis-range mono">0–37°</text>
+          <text class="axis-value mono">{{gripperValue}}°</text>
+        </view>
+      </view>
+      <view class="axis-control-row">
+        <button class="step-btn mono" hover-class="step-btn-hover" data-delta="-1" bindtap="stepGripper">−</button>
+        <view class="slider-track-wrap">
+          <slider
+            class="axis-slider"
+            min="0"
+            max="37"
+            step="1"
+            value="{{gripperValue}}"
+            block-size="22"
+            block-color="#eef3f8"
+            activeColor="#ff5a1f"
+            backgroundColor="#26303d"
+            bindchanging="previewGripper"
+            bindchange="commitGripper"
+          />
+        </view>
+        <button class="step-btn mono" hover-class="step-btn-hover" data-delta="1" bindtap="stepGripper">+</button>
+      </view>
     </view>
-    <view class="slider-block">
-      <text class="slider-label">直线轴 (0-1500): {{linearAxisValue}}</text>
-      <slider
-        min="0"
-        max="1500"
-        step="1"
-        value="{{linearAxisValue}}"
-        block-size="24"
-        activeColor="#2376d9"
-        backgroundColor="rgba(255,255,255,0.52)"
-        bindchanging="previewLinearAxis"
-        bindchange="commitLinearAxis"
-      />
+
+    <view class="axis-card panel-card">
+      <view class="axis-header">
+        <view class="axis-name-wrap">
+          <text class="axis-title">直线轴</text>
+          <text class="axis-code mono">CMD 0x03</text>
+        </view>
+        <view class="axis-value-wrap">
+          <text class="axis-range mono">0–1500</text>
+          <text class="axis-value mono">{{linearAxisValue}}</text>
+        </view>
+      </view>
+      <view class="axis-control-row">
+        <button class="step-btn mono" hover-class="step-btn-hover" data-delta="-10" bindtap="stepLinearAxis">−</button>
+        <view class="slider-track-wrap">
+          <slider
+            class="axis-slider"
+            min="0"
+            max="1500"
+            step="1"
+            value="{{linearAxisValue}}"
+            block-size="22"
+            block-color="#eef3f8"
+            activeColor="#38bdf8"
+            backgroundColor="#26303d"
+            bindchanging="previewLinearAxis"
+            bindchange="commitLinearAxis"
+          />
+        </view>
+        <button class="step-btn mono" hover-class="step-btn-hover" data-delta="10" bindtap="stepLinearAxis">+</button>
+      </view>
     </view>
   </view>
 </view>

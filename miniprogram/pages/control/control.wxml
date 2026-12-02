@@ -1,34 +1,103 @@
 <view class="page-shell control-page">
-  <image class="arm-icon" src="/assets/arm-icon.png" mode="aspectFit" bindtap="handleIconTap" />
-
-  <view class="top-actions">
-    <button class="plain-button" bindtap="backToOrigin">回原点</button>
-    <button class="plain-button" bindtap="openTeachMode">示教模式</button>
-  </view>
-
-  <view class="slider-stack">
-    <view wx:for="{{controls}}" wx:key="key" class="slider-block">
-      <text class="slider-label">
-        {{item.title}} ({{item.min}}{{item.unit}}-{{item.max}}{{item.unit}}): {{item.value}}{{item.unit}}
-      </text>
-      <slider
-        min="{{item.min}}"
-        max="{{item.max}}"
-        step="1"
-        value="{{item.value}}"
-        block-size="24"
-        activeColor="#2376d9"
-        backgroundColor="rgba(255,255,255,0.52)"
-        data-key="{{item.key}}"
-        bindchanging="previewSlider"
-        bindchange="commitSlider"
-      />
+  <view class="telemetry-bar">
+    <view class="telemetry-left">
+      <image class="mini-icon" src="/assets/arm-icon.png" mode="aspectFit" bindtap="handleIconTap" />
+      <view class="status-dot {{statusTone}}"></view>
+      <view class="telemetry-meta">
+        <text class="telemetry-title">{{statusLabel}}</text>
+        <text class="telemetry-frame mono">TX {{lastTxHex}}</text>
+      </view>
+    </view>
+    <view class="telemetry-actions">
+      <button wx:if="{{canReconnect}}" class="chip-btn accent" bindtap="handleReconnect">重连</button>
+      <button class="chip-btn" bindtap="goSearchPage">设备</button>
     </view>
   </view>
 
-  <view class="preset-row">
-    <button class="plain-button preset-button" data-preset="action1" bindtap="applyPreset">动作1</button>
-    <button class="plain-button preset-button" data-preset="action2" bindtap="applyPreset">动作2</button>
-    <button class="plain-button preset-button" data-preset="action3" bindtap="applyPreset">动作3</button>
+  <view class="viewport-card panel-card">
+    <view class="viewport-canvas-wrap">
+      <canvas type="2d" id="armCanvas" class="arm-canvas"></canvas>
+    </view>
+    <view class="readout-strip">
+      <view wx:for="{{controls}}" wx:key="key" class="readout-cell">
+        <text class="readout-code mono">{{item.code}}</text>
+        <text class="readout-val mono">{{item.value}}{{item.unit}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="top-actions">
+    <button class="console-btn primary" hover-class="console-btn-hover" bindtap="backToOrigin">回原点</button>
+    <button class="console-btn cyan" hover-class="console-btn-hover" bindtap="openTeachMode">示教模式</button>
+  </view>
+
+  <view class="slider-stack">
+    <view wx:for="{{controls}}" wx:key="key" class="axis-card panel-card">
+      <view class="axis-header">
+        <view class="axis-name-wrap">
+          <text class="axis-title">{{item.title}}</text>
+          <text class="axis-code mono">{{item.code}}</text>
+        </view>
+        <view class="axis-value-wrap">
+          <text class="axis-range mono">{{item.min}}–{{item.max}}{{item.unit}}</text>
+          <text class="axis-value mono">{{item.value}}{{item.unit}}</text>
+        </view>
+      </view>
+
+      <view class="axis-control-row">
+        <button
+          class="step-btn mono"
+          hover-class="step-btn-hover"
+          data-key="{{item.key}}"
+          data-delta="-{{item.fineStep}}"
+          bindtap="stepControl"
+        >−</button>
+
+        <view class="slider-track-wrap">
+          <slider
+            class="axis-slider"
+            min="{{item.min}}"
+            max="{{item.max}}"
+            step="{{item.step}}"
+            value="{{item.value}}"
+            block-size="22"
+            block-color="#eef3f8"
+            activeColor="{{item.key === 'linearAxis' ? '#38bdf8' : '#ff5a1f'}}"
+            backgroundColor="#26303d"
+            data-key="{{item.key}}"
+            bindchanging="previewSlider"
+            bindchange="commitSlider"
+          />
+        </view>
+
+        <button
+          class="step-btn mono"
+          hover-class="step-btn-hover"
+          data-key="{{item.key}}"
+          data-delta="{{item.fineStep}}"
+          bindtap="stepControl"
+        >+</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="preset-section">
+    <view class="preset-section-head">
+      <text class="preset-section-title">预设姿态</text>
+      <text class="preset-section-hint mono">PRESET MEMORY</text>
+    </view>
+    <view class="preset-row">
+      <button
+        wx:for="{{presets}}"
+        wx:key="key"
+        class="preset-card {{activePreset === item.key ? 'active' : ''}}"
+        hover-class="console-btn-hover"
+        data-preset="{{item.key}}"
+        bindtap="applyPreset"
+      >
+        <text class="preset-title">{{item.title}}</text>
+        <text class="preset-spec mono">{{item.summary}}</text>
+      </button>
+    </view>
   </view>
 </view>

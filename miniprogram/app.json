@@ -6,9 +6,10 @@
   ],
   "window": {
     "navigationBarTitleText": "海豚机械臂",
-    "navigationBarBackgroundColor": "#6f879a",
+    "navigationBarBackgroundColor": "#0f1217",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#edf4f9"
+    "backgroundColor": "#0f1217",
+    "backgroundTextStyle": "light"
   },
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"

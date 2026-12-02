@@ -1,103 +1,281 @@
 .teach-page {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 34rpx;
+  gap: 18rpx;
+}
+
+.vector-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12rpx;
+  padding: 12rpx;
+}
+
+.vector-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12rpx 18rpx;
+  border: 1rpx solid var(--border-subtle);
+  border-radius: 12rpx;
+  background: var(--bg-inset);
+}
+
+.vector-cell.active {
+  border-color: rgba(255, 90, 31, 0.65);
+  background: rgba(255, 90, 31, 0.14);
+}
+
+.vector-label {
+  color: var(--text-muted);
+  font-size: 19rpx;
+  letter-spacing: 0.8rpx;
+}
+
+.vector-val {
+  color: var(--text-primary);
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.vector-cell.active .vector-val {
+  color: #ff8c61;
+}
+
+.pendant-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rpx;
+  padding: 26rpx 22rpx 24rpx;
 }
 
 .dpad {
   position: relative;
-  align-self: center;
-  width: 560rpx;
-  height: 560rpx;
+  width: 476rpx;
+  height: 476rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.1);
   border-radius: 50%;
-  background: rgba(38, 119, 204, 0.42);
-  box-shadow: 0 18rpx 34rpx rgba(32, 65, 94, 0.2);
+  background: radial-gradient(circle at 50% 35%, #242c38 0%, #141920 74%);
+  box-shadow:
+    inset 0 2rpx 14rpx rgba(255, 255, 255, 0.05),
+    0 20rpx 44rpx rgba(0, 0, 0, 0.45);
 }
 
-.arrow-button,
-.reset-button {
+.dpad-ring {
+  position: absolute;
+  left: 24rpx;
+  top: 24rpx;
+  right: 24rpx;
+  bottom: 24rpx;
+  border: 1rpx dashed rgba(148, 163, 184, 0.16);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pad-key {
   position: absolute;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.96);
-  font-size: 72rpx;
-  font-weight: 700;
+  gap: 4rpx;
+  width: 124rpx;
+  height: 120rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.1);
+  border-radius: 26rpx;
+  background: #1d242f;
+  color: var(--text-primary);
+  box-shadow: 0 8rpx 18rpx rgba(0, 0, 0, 0.34);
+}
+
+.pad-key.active {
+  border-color: rgba(255, 90, 31, 0.85);
+  background: linear-gradient(180deg, #ff6933 0%, #e04611 100%);
+  color: #ffffff;
+  transform: scale(0.96);
+  box-shadow: 0 0 24rpx rgba(255, 90, 31, 0.45);
+}
+
+.pad-arrow {
+  font-size: 32rpx;
   line-height: 1;
-  text-shadow: 0 4rpx 12rpx rgba(26, 52, 76, 0.22);
 }
 
-.arrow-button::after,
-.reset-button::after {
-  border: 0;
+.pad-code {
+  color: var(--text-secondary);
+  font-size: 18rpx;
+  letter-spacing: 0.8rpx;
 }
 
-.arrow-button {
-  width: 140rpx;
-  height: 140rpx;
-}
-
-.reset-button {
-  left: 200rpx;
-  top: 200rpx;
-  width: 160rpx;
-  height: 160rpx;
-  font-size: 84rpx;
+.pad-key.active .pad-code {
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .up {
-  left: 210rpx;
-  top: 28rpx;
-}
-
-.left {
-  left: 34rpx;
-  top: 210rpx;
-}
-
-.right {
-  right: 34rpx;
-  top: 210rpx;
+  left: 176rpx;
+  top: 24rpx;
 }
 
 .down {
-  left: 210rpx;
-  bottom: 28rpx;
+  left: 176rpx;
+  bottom: 24rpx;
+}
+
+.left {
+  left: 22rpx;
+  top: 178rpx;
+  width: 120rpx;
+  height: 120rpx;
+}
+
+.right {
+  right: 22rpx;
+  top: 178rpx;
+  width: 120rpx;
+  height: 120rpx;
+}
+
+.reset-core {
+  position: absolute;
+  left: 162rpx;
+  top: 162rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  width: 152rpx;
+  height: 152rpx;
+  border: 2rpx solid rgba(56, 189, 248, 0.38);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #253345 0%, #141c27 80%);
+  color: #bae6fd;
+  box-shadow: 0 10rpx 24rpx rgba(0, 0, 0, 0.45);
+}
+
+.reset-core-hover {
+  transform: scale(0.95);
+  border-color: var(--accent-cyan);
+}
+
+.reset-glyph {
+  font-size: 46rpx;
+  line-height: 1;
+}
+
+.reset-label {
+  font-size: 17rpx;
+  letter-spacing: 1.2rpx;
 }
 
 .depth-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 42rpx;
-  padding: 0 76rpx;
+  gap: 20rpx;
+  width: 100%;
 }
 
-.depth-button {
-  border-radius: 22rpx;
+.depth-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 92rpx;
+  padding: 0 28rpx;
+  border: 1rpx solid var(--border-strong);
+  border-radius: 16rpx;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.depth-key.active {
+  border-color: rgba(255, 90, 31, 0.85);
+  background: linear-gradient(180deg, #ff6933 0%, #e04611 100%);
+  color: #ffffff;
+  transform: scale(0.98);
+}
+
+.depth-title {
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.depth-code {
+  color: var(--text-secondary);
+  font-size: 21rpx;
+  letter-spacing: 0.8rpx;
+}
+
+.depth-key.active .depth-code {
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .slider-stack {
   display: flex;
   flex-direction: column;
-  gap: 28rpx;
-  padding-top: 4rpx;
+  gap: 14rpx;
 }
 
-.slider-block {
-  min-height: 112rpx;
+.axis-card {
+  padding: 16rpx 18rpx 10rpx;
 }
 
-.slider-label {
-  display: block;
-  padding-bottom: 6rpx;
-  color: rgba(255, 255, 255, 0.95);
-  font-size: 28rpx;
+.axis-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 6rpx;
+}
+
+.axis-name-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+}
+
+.axis-title {
+  color: var(--text-primary);
+  font-size: 26rpx;
   font-weight: 600;
-  line-height: 40rpx;
-  text-align: center;
-  text-shadow: 0 2rpx 6rpx rgba(30, 44, 58, 0.18);
+}
+
+.axis-code {
+  color: var(--text-muted);
+  font-size: 19rpx;
+  letter-spacing: 0.6rpx;
+}
+
+.axis-value-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 14rpx;
+}
+
+.axis-range {
+  color: var(--text-muted);
+  font-size: 20rpx;
+}
+
+.axis-value {
+  min-width: 78rpx;
+  color: var(--text-primary);
+  font-size: 28rpx;
+  font-weight: 700;
+  text-align: right;
+}
+
+.axis-control-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.slider-track-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.axis-slider {
+  margin: 12rpx 4rpx;
 }
