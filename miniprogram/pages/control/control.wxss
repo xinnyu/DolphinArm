@@ -1,25 +1,30 @@
 .control-page {
   display: flex;
   flex-direction: column;
-  gap: 18rpx;
+  gap: 12rpx;
+  padding-top: 14rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
 }
 
 .mini-icon {
   flex: 0 0 auto;
   width: 56rpx;
   height: 56rpx;
+  padding: 4rpx;
+  box-sizing: border-box;
+  border: 1rpx solid rgba(255, 255, 255, 0.12);
   border-radius: 12rpx;
-  background: #1f2632;
+  background: radial-gradient(circle at 50% 45%, #374355 0%, #1c2330 75%);
 }
 
 .viewport-card {
   overflow: hidden;
-  padding: 14rpx;
+  padding: 12rpx;
 }
 
 .viewport-canvas-wrap {
   width: 100%;
-  height: 224rpx;
+  height: 204rpx;
   border: 1rpx solid var(--border-subtle);
   border-radius: 14rpx;
   overflow: hidden;
@@ -28,7 +33,7 @@
 
 .arm-canvas {
   width: 100%;
-  height: 224rpx;
+  height: 204rpx;
   display: block;
 }
 
@@ -36,15 +41,15 @@
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 8rpx;
-  margin-top: 12rpx;
+  margin-top: 10rpx;
 }
 
 .readout-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4rpx;
-  padding: 10rpx 4rpx;
+  gap: 3rpx;
+  padding: 7rpx 4rpx;
   border: 1rpx solid var(--border-subtle);
   border-radius: 10rpx;
   background: var(--bg-inset);
@@ -52,8 +57,8 @@
 
 .readout-code {
   color: var(--text-muted);
-  font-size: 16rpx;
-  letter-spacing: 0.4rpx;
+  font-size: 19rpx;
+  letter-spacing: 0.3rpx;
 }
 
 .readout-val {
@@ -65,17 +70,22 @@
 .top-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16rpx;
+  gap: 14rpx;
+}
+
+.top-actions .console-btn {
+  height: 76rpx;
+  font-size: 27rpx;
 }
 
 .slider-stack {
   display: flex;
   flex-direction: column;
-  gap: 14rpx;
+  gap: 10rpx;
 }
 
 .axis-card {
-  padding: 16rpx 18rpx 10rpx;
+  padding: 11rpx 16rpx 6rpx;
 }
 
 .axis-header {
@@ -83,7 +93,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12rpx;
-  margin-bottom: 6rpx;
+  margin-bottom: 2rpx;
 }
 
 .axis-name-wrap {
@@ -100,8 +110,8 @@
 
 .axis-code {
   color: var(--text-muted);
-  font-size: 19rpx;
-  letter-spacing: 0.6rpx;
+  font-size: 20rpx;
+  letter-spacing: 0.5rpx;
 }
 
 .axis-value-wrap {
@@ -126,7 +136,7 @@
 .axis-control-row {
   display: flex;
   align-items: center;
-  gap: 14rpx;
+  gap: 10rpx;
 }
 
 .slider-track-wrap {
@@ -135,14 +145,14 @@
 }
 
 .axis-slider {
-  margin: 12rpx 4rpx;
+  margin: 6rpx 14rpx;
 }
 
 .preset-section {
   display: flex;
   flex-direction: column;
-  gap: 12rpx;
-  padding-top: 4rpx;
+  gap: 10rpx;
+  padding-top: 2rpx;
 }
 
 .preset-section-head {
@@ -160,14 +170,14 @@
 
 .preset-section-hint {
   color: var(--text-muted);
-  font-size: 18rpx;
-  letter-spacing: 1rpx;
+  font-size: 19rpx;
+  letter-spacing: 0.8rpx;
 }
 
 .preset-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12rpx;
+  gap: 10rpx;
 }
 
 .preset-card {
@@ -175,9 +185,9 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 8rpx;
-  min-height: 100rpx;
-  padding: 16rpx 14rpx;
+  gap: 6rpx;
+  min-height: 88rpx;
+  padding: 12rpx 12rpx;
   border: 1rpx solid var(--border-subtle);
   border-radius: 16rpx;
   background: var(--bg-panel);
@@ -197,7 +207,7 @@
 
 .preset-spec {
   color: var(--text-muted);
-  font-size: 16rpx;
+  font-size: 19rpx;
   line-height: 1.3;
 }
 

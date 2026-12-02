@@ -46,8 +46,10 @@
   height: 124rpx;
   border: 1rpx solid var(--border-strong);
   border-radius: 22rpx;
-  background: linear-gradient(145deg, #212936 0%, #12161d 100%);
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.08);
+  background: radial-gradient(circle at 50% 45%, #374355 0%, #1c2330 68%, #141922 100%);
+  box-shadow:
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.12),
+    0 6rpx 16rpx rgba(0, 0, 0, 0.28);
 }
 
 .arm-icon {
@@ -79,12 +81,21 @@
 .scan-status-strip {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12rpx;
   margin-top: 22rpx;
-  padding: 14rpx 18rpx;
+  padding: 12rpx 14rpx 12rpx 18rpx;
   border: 1rpx solid var(--border-subtle);
   border-radius: 12rpx;
   background: var(--bg-inset);
+}
+
+.scan-status-main {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  min-width: 0;
+  flex: 1;
 }
 
 .status-label {
@@ -93,6 +104,40 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.status-setting-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid var(--border-strong);
+  border-radius: 10rpx;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 20rpx;
+  font-weight: 600;
+}
+
+.status-setting-btn.highlight {
+  border-color: rgba(255, 90, 31, 0.65);
+  background: var(--accent-orange-soft);
+  color: #ff9c75;
+}
+
+.connected-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14rpx;
+  margin-top: 16rpx;
+}
+
+.connected-action-btn {
+  width: 100%;
+  height: 64rpx;
+  font-size: 24rpx;
 }
 
 .list-header {
@@ -240,10 +285,22 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  flex: 1;
   gap: 14rpx;
-  height: 400rpx;
-  padding: 0 32rpx;
+  height: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 32rpx;
   text-align: center;
+}
+
+@keyframes radar-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .radar-ring {
@@ -256,7 +313,10 @@
 }
 
 .radar-ring.active {
+  border-color: rgba(255, 90, 31, 0.24);
   border-top-color: var(--accent-orange);
+  box-shadow: 0 0 18rpx rgba(255, 90, 31, 0.28);
+  animation: radar-spin 1.1s linear infinite;
 }
 
 .empty-title {

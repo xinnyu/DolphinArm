@@ -268,7 +268,7 @@
 .axis-control-row {
   display: flex;
   align-items: center;
-  gap: 14rpx;
+  gap: 10rpx;
 }
 
 .slider-track-wrap {
@@ -277,5 +277,5 @@
 }
 
 .axis-slider {
-  margin: 12rpx 4rpx;
+  margin: 10rpx 14rpx;
 }

@@ -10,8 +10,8 @@ page {
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
   --text-primary: #eef3f8;
-  --text-secondary: #8c9aab;
-  --text-muted: #5d6b7d;
+  --text-secondary: #98a6b8;
+  --text-muted: #8292a8;
   --accent-orange: #ff5a1f;
   --accent-orange-soft: rgba(255, 90, 31, 0.16);
   --accent-cyan: #38bdf8;
@@ -191,7 +191,18 @@ button::after {
 }
 
 .console-btn[disabled] {
-  opacity: 0.48;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #232a36;
+  color: rgba(238, 243, 248, 0.78);
+  opacity: 1;
+  box-shadow: none;
+}
+
+.console-btn.primary[disabled] {
+  border-color: rgba(255, 90, 31, 0.35);
+  background: #2b2320;
+  color: rgba(255, 224, 210, 0.9);
+  opacity: 1;
   box-shadow: none;
 }
 
