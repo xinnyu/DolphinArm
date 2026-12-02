@@ -11,6 +11,7 @@
     "backgroundColor": "#0f1217",
     "backgroundTextStyle": "light"
   },
+  "__usePrivacyCheck__": true,
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"
 }

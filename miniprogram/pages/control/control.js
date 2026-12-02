@@ -55,6 +55,8 @@ Page({
   onLoad(options) {
     this.debugMode = Boolean(options && options.debug === '1');
     this.wasConnected = service.connected;
+    this.isActive = true;
+    this.needsCanvasRedraw = false;
     this.iconTapSequence = createTapSequence(3, 650, () => {
       wx.redirectTo({ url: '/pages/search/search' });
     });
@@ -67,6 +69,9 @@ Page({
     this.unsubscribe = service.subscribe((state) => {
       const lostConnection = this.wasConnected && !state.connected;
       this.wasConnected = state.connected;
+      if (state.connected && this.debugMode) {
+        this.debugMode = false;
+      }
 
       let statusTone = 'warn';
       let statusLabel = '离线预览模式';
@@ -91,12 +96,28 @@ Page({
         lastTxHex: state.lastTxHex || '--'
       });
 
-      this.renderCanvas(this.data.values, state.connected);
+      if (this.isActive) {
+        this.renderCanvas(this.data.values, state.connected);
+      } else {
+        this.needsCanvasRedraw = true;
+      }
 
-      if (lostConnection) {
+      if (lostConnection && this.isActive) {
         wx.showToast({ title: '机械臂连接已断开', icon: 'none' });
       }
     });
+  },
+
+  onShow() {
+    this.isActive = true;
+    if (this.needsCanvasRedraw) {
+      this.needsCanvasRedraw = false;
+      this.renderCanvas(this.data.values, this.data.connected);
+    }
+  },
+
+  onHide() {
+    this.isActive = false;
   },
 
   onReady() {
@@ -104,6 +125,7 @@ Page({
   },
 
   onUnload() {
+    this.isActive = false;
     clearTimeout(this.previewTimer);
     if (this.iconTapSequence) this.iconTapSequence.reset();
     if (this.unsubscribe) this.unsubscribe();
@@ -277,11 +299,11 @@ Page({
     wx.showLoading({ title: '正在重连', mask: true });
     try {
       await service.reconnect();
-      wx.hideLoading();
+      wx.hideLoading({ noConflict: true });
       this.setData({ reconnecting: false });
       wx.showToast({ title: '重连成功', icon: 'success', duration: 850 });
     } catch (error) {
-      wx.hideLoading();
+      wx.hideLoading({ noConflict: true });
       this.setData({ reconnecting: false });
       wx.showToast({ title: error.message || '重连失败', icon: 'none' });
     }
@@ -292,7 +314,7 @@ Page({
   },
 
   openTeachMode() {
-    const url = this.debugMode ? '/pages/teach/teach?debug=1' : '/pages/teach/teach';
+    const url = !service.connected && this.debugMode ? '/pages/teach/teach?debug=1' : '/pages/teach/teach';
     wx.navigateTo({ url });
   },
 

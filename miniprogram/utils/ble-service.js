@@ -64,6 +64,13 @@ function formatBleError(error, fallback) {
   return rawMsg || fallback || '蓝牙操作失败';
 }
 
+function isPermissionError(error) {
+  if (!error) return false;
+  if (error.isPermissionError) return true;
+  const rawMsg = String(error.errMsg || error.message || '');
+  return /auth deny|authorize|permission|蓝牙权限/i.test(rawMsg);
+}
+
 function isTimeoutError(error) {
   if (!error) return false;
   if (Number(error.errCode) === 10012) return true;
@@ -82,7 +89,7 @@ function getDeviceName(device) {
 
 function estimateDistance(rssi, txPower) {
   const numericRssi = Number(rssi);
-  if (!Number.isFinite(numericRssi) || numericRssi === 0) return -1;
+  if (!Number.isFinite(numericRssi) || numericRssi >= 0) return -1;
   const ratio = numericRssi / (txPower != null ? txPower : TX_POWER);
   if (ratio < 1) return Math.pow(ratio, 10);
   return 0.89976 * Math.pow(ratio, 7.7095) + 0.111;
@@ -90,7 +97,7 @@ function estimateDistance(rssi, txPower) {
 
 function estimateSignalBars(rssi) {
   const value = Number(rssi);
-  if (!Number.isFinite(value) || value === 0) return 0;
+  if (!Number.isFinite(value) || value >= 0) return 0;
   if (value >= -58) return 4;
   if (value >= -70) return 3;
   if (value >= -82) return 2;
@@ -113,8 +120,8 @@ function bufferToBytes(buffer) {
 
 function resolveWriteType(requestedWithResponse, properties) {
   const props = properties || {};
-  const canWrite = props.write !== false;
-  const canWriteNoResponse = Boolean(props.writeWithoutResponse);
+  const canWriteNoResponse = Boolean(props.writeNoResponse || props.writeWithoutResponse);
+  const canWrite = props.writeDefault != null ? Boolean(props.writeDefault) : (props.write !== false);
 
   if (requestedWithResponse === false) {
     if (canWriteNoResponse) return 'writeNoResponse';
@@ -209,7 +216,9 @@ class DolphinBleService {
       this.lastError = message;
       this.status = 'failed';
       this.emit();
-      throw new Error(message);
+      const wrapped = new Error(message);
+      if (isPermissionError(error)) wrapped.isPermissionError = true;
+      throw wrapped;
     }
   }
 
@@ -284,7 +293,7 @@ class DolphinBleService {
       displayName: name,
       distance,
       distanceText: distance < 0 ? '--' : `${distance.toFixed(2)} m`,
-      rssiText: rssi === 0 ? '--' : `${rssi} dBm`,
+      rssiText: !Number.isFinite(rssi) || rssi >= 0 ? '--' : `${rssi} dBm`,
       signalBars: estimateSignalBars(rssi),
       isTarget: name === DEVICE_NAME
     });
@@ -324,7 +333,9 @@ class DolphinBleService {
       this.lastError = message;
       this.status = 'failed';
       this.emit();
-      throw new Error(message);
+      const wrapped = new Error(message);
+      if (isPermissionError(error)) wrapped.isPermissionError = true;
+      throw wrapped;
     }
   }
 
@@ -492,8 +503,12 @@ class DolphinBleService {
       this.emit();
     } catch (error) {
       const message = formatBleError(error, '指令发送失败');
-      this.lastError = message;
-      this.emit();
+      if (Number(error && error.errCode) === 10006) {
+        this.handleUnexpectedDisconnect(message, 'disconnected');
+      } else {
+        this.lastError = message;
+        this.emit();
+      }
       throw new Error(message);
     }
   }
@@ -547,8 +562,7 @@ class DolphinBleService {
       protocol.buildLinearAxisCommand(protocol.PRESETS.origin.linearAxis),
       { withResponse: false, urgent: true }
     );
-    await servoPromise;
-    await linearPromise;
+    await Promise.all([servoPromise, linearPromise]);
   }
 
   sendTeachReset() {
@@ -584,5 +598,6 @@ module.exports = {
   estimateDistance,
   estimateSignalBars,
   resolveWriteType,
-  formatBleError
+  formatBleError,
+  isPermissionError
 };

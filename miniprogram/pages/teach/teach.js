@@ -22,6 +22,8 @@ Page({
     activeZ: false,
     connected: false,
     debugMode: false,
+    canReconnect: false,
+    reconnecting: false,
     statusTone: 'warn',
     statusLabel: '离线示教预览',
     lastTxHex: '--'
@@ -40,12 +42,18 @@ Page({
     this.unsubscribe = service.subscribe((state) => {
       const lostConnection = this.wasConnected && !state.connected;
       this.wasConnected = state.connected;
+      if (state.connected && this.debugMode) {
+        this.debugMode = false;
+      }
 
       let statusTone = 'warn';
       let statusLabel = '离线示教预览';
       if (state.connected) {
         statusTone = 'online';
         statusLabel = `示教在线 · ${state.deviceName || DEVICE_NAME}`;
+      } else if (state.status === 'connecting') {
+        statusTone = 'warn';
+        statusLabel = '正在重连...';
       } else if (state.status === 'disconnected' || state.status === 'failed' || state.status === 'timedOut') {
         statusTone = 'danger';
         statusLabel = state.lastError || '蓝牙已断开';
@@ -54,6 +62,7 @@ Page({
       this.setData({
         connected: state.connected,
         debugMode: this.debugMode,
+        canReconnect: state.canReconnect,
         statusTone,
         statusLabel,
         lastTxHex: state.lastTxHex || '--'
@@ -177,6 +186,22 @@ Page({
     }
   },
 
+  async handleReconnect() {
+    if (this.data.reconnecting || !service.lastDevice) return;
+    this.setData({ reconnecting: true });
+    wx.showLoading({ title: '正在重连', mask: true });
+    try {
+      await service.reconnect();
+      wx.hideLoading({ noConflict: true });
+      this.setData({ reconnecting: false });
+      wx.showToast({ title: '重连成功', icon: 'success', duration: 850 });
+    } catch (error) {
+      wx.hideLoading({ noConflict: true });
+      this.setData({ reconnecting: false });
+      wx.showToast({ title: error.message || '重连失败', icon: 'none' });
+    }
+  },
+
   handleResetTap() {
     this.resetTeaching(false);
   },
@@ -185,22 +210,28 @@ Page({
     const autoMode = isAuto === true;
     this.haltMotionLocally();
     this.clearPreviewTimer();
-    this.setData({
-      gripperValue: 0,
-      linearAxisValue: 0
-    });
     this.vibrate('medium');
     if (!service.connected) {
+      if (!this.debugMode) {
+        wx.showToast({ title: '请先连接机械臂', icon: 'none' });
+        return;
+      }
       this.setData({
+        gripperValue: 0,
+        linearAxisValue: 0,
         lastTxHex: protocol.formatHex(protocol.buildServoCommand(protocol.PRESETS.teachingReset))
       });
       wx.showToast({
-        title: autoMode ? '已进入示教预览' : '预览已复位',
+        title: '预览已复位',
         icon: 'none',
         duration: 900
       });
       return;
     }
+    this.setData({
+      gripperValue: 0,
+      linearAxisValue: 0
+    });
     try {
       await service.sendTeachReset();
       wx.showToast({

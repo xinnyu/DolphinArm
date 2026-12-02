@@ -11,13 +11,25 @@
       </view>
       <view class="hero-copy">
         <text class="title">海豚机械臂</text>
-        <text class="subtitle">阿奇&amp;小智联合教学 · 无线控制台</text>
+        <text class="subtitle">{{subtitle}}</text>
       </view>
     </view>
 
     <view class="scan-status-strip">
-      <view class="status-dot {{status === 'searching' ? 'warn' : (targetFound ? 'online' : (status === 'failed' || status === 'timedOut' ? 'danger' : ''))}}"></view>
-      <text class="status-label mono">{{statusText}}</text>
+      <view class="scan-status-main">
+        <view class="status-dot {{connected || targetFound ? 'online' : (status === 'searching' ? 'warn' : (status === 'failed' || status === 'timedOut' ? 'danger' : ''))}}"></view>
+        <text class="status-label mono">{{statusText}}</text>
+      </view>
+      <button
+        class="status-setting-btn {{permissionDenied ? 'highlight' : ''}}"
+        hover-class="console-btn-hover"
+        bindtap="openBluetoothSetting"
+      >去设置</button>
+    </view>
+
+    <view wx:if="{{connected}}" class="connected-actions">
+      <button class="chip-btn accent connected-action-btn" hover-class="console-btn-hover" bindtap="goControlPage">返回控制</button>
+      <button class="chip-btn danger connected-action-btn" hover-class="console-btn-hover" bindtap="disconnectCurrent">断开当前设备</button>
     </view>
   </view>
 

@@ -8,6 +8,7 @@
       </view>
     </view>
     <view class="telemetry-actions">
+      <button wx:if="{{canReconnect}}" class="chip-btn accent" bindtap="handleReconnect">重连</button>
       <button class="chip-btn danger mono" bindtap="handleEmergencyStop">急停 STOP</button>
     </view>
   </view>
