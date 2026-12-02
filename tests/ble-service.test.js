@@ -5,7 +5,9 @@ const {
   DolphinBleService,
   DEVICE_NAME,
   SERVICE_ID,
-  CHARACTERISTIC_ID
+  CHARACTERISTIC_ID,
+  resolveWriteType,
+  formatBleError
 } = require('../miniprogram/utils/ble-service');
 
 function createWxMock(overrides = {}) {
@@ -26,6 +28,9 @@ function createWxMock(overrides = {}) {
     },
     onBLEConnectionStateChange(handler) {
       handlers.connectionState = handler;
+    },
+    onBLECharacteristicValueChange(handler) {
+      handlers.valueChange = handler;
     },
     startBluetoothDevicesDiscovery(options) {
       calls.push(['startBluetoothDevicesDiscovery', options.allowDuplicatesKey]);
@@ -63,6 +68,10 @@ function createWxMock(overrides = {}) {
         }]
       });
     },
+    readBLECharacteristicValue(options) {
+      calls.push(['readBLECharacteristicValue', options.deviceId, options.characteristicId]);
+      if (options && options.success) options.success({});
+    },
     notifyBLECharacteristicValueChange(options) {
       calls.push([
         'notifyBLECharacteristicValueChange',
@@ -89,40 +98,52 @@ function createWxMock(overrides = {}) {
   return Object.assign(wx, overrides);
 }
 
-test('search opens bluetooth adapter and sorts Mini-Arm before other devices', async () => {
+test('search sorts Mini-Arm first, nearest devices next, and unknown-distance (RSSI=0) devices last', async () => {
   global.wx = createWxMock();
-  const service = new DolphinBleService();
+  const service = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
 
   await service.startSearch();
   global.wx.handlers.deviceFound({
     devices: [
-      { deviceId: 'other', name: 'Other Device', RSSI: -40 },
+      { deviceId: 'unknown', name: 'Zero RSSI', RSSI: 0 },
+      { deviceId: 'far', name: 'Far Device', RSSI: -85 },
+      { deviceId: 'near', name: 'Near Device', RSSI: -45 },
       { deviceId: 'arm', name: DEVICE_NAME, RSSI: -80 }
     ]
   });
   service.stopSearch();
 
-  assert.deepEqual(global.wx.calls.slice(0, 2), [
-    ['openBluetoothAdapter'],
-    ['startBluetoothDevicesDiscovery', false]
+  assert.deepEqual(service.devices.map((item) => item.deviceId), [
+    'arm',
+    'near',
+    'far',
+    'unknown'
   ]);
-  assert.equal(service.devices[0].displayName, DEVICE_NAME);
   assert.equal(service.devices[0].isTarget, true);
+  assert.equal(service.devices[3].distanceText, '--');
 });
 
-test('connect resolves the configured service and characteristic case-insensitively', async () => {
+test('connect resolves service/characteristic case-insensitively, enables notify, reads value, and captures RX', async () => {
   global.wx = createWxMock();
-  const service = new DolphinBleService();
+  const service = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
 
-  await service.connect({ deviceId: 'arm', name: DEVICE_NAME });
+  await service.connect({ deviceId: 'arm', name: DEVICE_NAME, RSSI: -52 });
 
   assert.equal(service.connected, true);
+  assert.equal(service.status, 'connected');
   assert.equal(service.serviceId, SERVICE_ID.toUpperCase());
   assert.equal(service.characteristicId, CHARACTERISTIC_ID.toUpperCase());
-  assert.deepEqual(global.wx.calls.filter((call) => call[0] === 'createBLEConnection'), [
-    ['createBLEConnection', 'arm', 8000]
-  ]);
   assert.equal(global.wx.calls.some((call) => call[0] === 'notifyBLECharacteristicValueChange'), true);
+  assert.equal(global.wx.calls.some((call) => call[0] === 'readBLECharacteristicValue'), true);
+
+  // Inbound notification
+  global.wx.handlers.valueChange({
+    deviceId: 'arm',
+    characteristicId: CHARACTERISTIC_ID,
+    value: new Uint8Array([0xa5, 0xa5, 0x00, 0x01]).buffer
+  });
+  assert.equal(service.rxCount, 1);
+  assert.equal(service.lastRxHex, 'A5 A5 00 01');
 });
 
 test('connect rejects non-target devices before creating BLE connection', async () => {
@@ -137,24 +158,70 @@ test('connect rejects non-target devices before creating BLE connection', async 
   assert.equal(global.wx.calls.some((call) => call[0] === 'createBLEConnection'), false);
 });
 
-test('write methods send expected bytes and write types to wx', async () => {
-  global.wx = createWxMock();
-  const service = new DolphinBleService();
-  service.connected = true;
-  service.deviceId = 'arm';
-  service.serviceId = SERVICE_ID;
-  service.characteristicId = CHARACTERISTIC_ID;
-
-  await service.sendServo({
-    rotation: 130,
-    bAxis: 50,
-    cAxis: 75,
-    gripper: 15
+test('connect timeout sets status to timedOut and closes dangling connection', async () => {
+  global.wx = createWxMock({
+    createBLEConnection(options) {
+      options.fail({ errCode: 10012, errMsg: 'createBLEConnection:fail operate time out' });
+    }
   });
-  await service.sendGripper(37);
+  const service = new DolphinBleService();
 
-  assert.deepEqual(global.wx.calls.filter((call) => call[0] === 'writeBLECharacteristicValue'), [
-    ['writeBLECharacteristicValue', 'arm', SERVICE_ID, CHARACTERISTIC_ID, 'write', [0xa5, 0xa5, 0x01, 130, 50, 75, 15, 0]],
-    ['writeBLECharacteristicValue', 'arm', SERVICE_ID, CHARACTERISTIC_ID, 'writeNoResponse', [0xa5, 0xa5, 0x04, 37]]
-  ]);
+  await assert.rejects(
+    () => service.connect({ deviceId: 'arm', name: DEVICE_NAME }),
+    /超时/
+  );
+  assert.equal(service.status, 'timedOut');
+  assert.equal(service.connected, false);
+  assert.equal(global.wx.calls.some((call) => call[0] === 'closeBLEConnection'), true);
+});
+
+test('falls back writeType gracefully when hardware characteristic only exposes one write mode', async () => {
+  assert.equal(resolveWriteType(false, { write: true, writeWithoutResponse: false }), 'write');
+  assert.equal(resolveWriteType(true, { write: false, writeWithoutResponse: true }), 'writeNoResponse');
+  assert.equal(resolveWriteType(false, { write: true, writeWithoutResponse: true }), 'writeNoResponse');
+  assert.equal(resolveWriteType(true, { write: true, writeWithoutResponse: true }), 'write');
+
+  global.wx = createWxMock({
+    getBLEDeviceCharacteristics(options) {
+      options.success({
+        characteristics: [{
+          uuid: CHARACTERISTIC_ID,
+          properties: { write: true, writeWithoutResponse: false, notify: false }
+        }]
+      });
+    }
+  });
+  const service = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
+  await service.connect({ deviceId: 'arm', name: DEVICE_NAME });
+  await service.sendGripper(20);
+
+  const writes = global.wx.calls.filter((c) => c[0] === 'writeBLECharacteristicValue');
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0][4], 'write');
+  assert.deepEqual(writes[0][5], [0xa5, 0xa5, 0x04, 20]);
+});
+
+test('disconnect event clears pending queue and reconnect restores previous Mini-Arm device', async () => {
+  global.wx = createWxMock();
+  const service = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
+  await service.connect({ deviceId: 'arm', name: DEVICE_NAME, RSSI: -60 });
+
+  // Simulate unexpected disconnect
+  global.wx.handlers.connectionState({ deviceId: 'arm', connected: false });
+  assert.equal(service.connected, false);
+  assert.equal(service.status, 'disconnected');
+  assert.equal(service.getState().canReconnect, true);
+
+  await assert.rejects(() => service.sendGripper(10), /请先连接机械臂/);
+
+  // Reconnect using remembered device
+  await service.reconnect();
+  assert.equal(service.connected, true);
+  assert.equal(service.status, 'connected');
+});
+
+test('maps WeChat BLE error codes and permission denials to actionable Chinese messages', () => {
+  assert.match(formatBleError({ errCode: 10001 }), /开启手机蓝牙/);
+  assert.match(formatBleError({ errCode: 10012 }), /超时/);
+  assert.match(formatBleError({ errMsg: 'openBluetoothAdapter:fail authorize deny' }), /蓝牙权限/);
 });

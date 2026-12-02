@@ -1,89 +1,53 @@
-# DolphinArm 微信小程序复刻版
+# DolphinArm（海豚机械臂）微信小程序
 
-这个目录是在保留原 SwiftUI iOS 工程的基础上新增的原生微信小程序实现。
+本工程在保持原有 iOS SwiftUI 源码（`DolphinArm/`、`DolphinArm.xcodeproj/`）零改动的前提下，完整实现了与 iOS 功能、协议和交互 100% 对齐的原生微信小程序版本，并升级为深邃工业硬件控制台视觉体系。
 
 ## 工程入口
 
-- 小程序配置：`project.config.json`
-- 小程序源码：`miniprogram/`
-- 原 iOS 工程：`DolphinArm/` 和 `DolphinArm.xcodeproj/`
+- 小程序工程配置：`project.config.json`（`miniprogramRoot: "miniprogram/"`）
+- 小程序源码目录：`miniprogram/`
+- 静态校验与黄金对照脚本：`scripts/verify-miniprogram.js`、`scripts/ios-golden-oracle.swift`
+- 自动化测试套件：`tests/`（协议单测、写队列单测、BLE 服务单测、Canvas 渲染单测、Swift 黄金向量对拍测试、虚拟机械臂全链路 E2E 测试）
+- 本地开发者工具私人配置：`project.private.config.json` 已加入 `.gitignore`，不入库。
 
-## 功能对应关系
+## 微信开发者工具直接打开步骤
 
-| iOS 页面 | 小程序页面 | 功能 |
-| --- | --- | --- |
-| `BluetoothSearchView` | `pages/search/search` | 搜索蓝牙设备，优先展示并连接 `Mini-Arm` |
-| `MechanicalArmView` | `pages/control/control` | 回原点、角度滑杆、直线轴、动作 1/2/3、进入示教模式 |
-| `GameJoystickView` | `pages/teach/teach` | 长按方向控制、前后控制、示教复位、夹爪和直线轴控制 |
+1. 打开「微信开发者工具」，选择 **导入项目**。
+2. 项目目录选择本仓库根目录（包含 `project.config.json` 的目录）。
+3. 确认自动识别 `project.config.json`（`miniprogramRoot` 为 `miniprogram/`，测试号或您自己的正式 AppID 均可；基础库版本默认固定为 `2.25.3`，可在工具详情中按需切换最新稳定基础库）。
+4. 点击「导入」编译后即可直接预览与真机调试。
+5. 无实体硬件时，在搜索页连续点击左上角机械臂图标 **3 次** 可进入离线预览模式（`?debug=1`）；在控制页连续点击左上角机械臂图标 **3 次** 或点击「设备」可返回搜索页。
 
-原 iOS 版的隐藏入口也保留了：搜索页图标三连击进入控制页，控制页图标三连击回到搜索页。
+## 与 iOS 功能 & 协议逐项对齐
 
-## 蓝牙协议
+| 模块 | iOS 源码 | 小程序实现 | 对齐说明 |
+| --- | --- | --- | --- |
+| 蓝牙扫描与连接 | `BTSearchManager.swift` / `BluetoothSearchView.swift` | `utils/ble-service.js` / `pages/search/search` | 设备名 `Mini-Arm`、Service `4fafc201-1fb5-459e-8fcc-c5c9c331914b`、Characteristic `beb5483e-36e1-4688-b7f5-ea07361b26a8`、5 秒自动扫描、RSSI 距离估算公式精确一致（修复了草稿中 RSSI=0 排最前与双重跳转 bug） |
+| 5 轴关节与预设控制 | `MechanicalArmView.swift` | `utils/arm-protocol.js` / `pages/control/control` | 旋转 `0-180°`、B 轴 `0-80°`、C 轴 `55-180°`、夹爪 `0-37°`、直线轴 `0-1500`；回原点发 `0x01 + 0x03`；动作 1/2/3 预设姿态逐字节一致；新增 `<canvas type="2d">` 实时姿态双视图、`−/+` 单步微调与断连一键重连 |
+| 示教模式与自动复位 | `ArmFreeControlView.swift`（含 commit `133c185`） | `pages/teach/teach` | 进入页面已连接时自动下发 `[A5 A5 01 5A 28 82 00 00]` 并在发送完成后提示「示教模式已自动复位」；手动中心复位完成后提示「复位成功」；上下左右前后长按 100ms 持续下发 `0x02` 并去重、松手/`touchcancel`/`onHide`/断连立即急停；支持独立夹爪 `0x04`、直线轴 `0x03` 与顶部 `急停 STOP` |
 
-设备名、服务和特征与原 iOS 版本保持一致：
+### 通信指令帧清单（与 iOS 逐字节一致）
 
-- 设备名：`Mini-Arm`
-- Service UUID：`4fafc201-1fb5-459e-8fcc-c5c9c331914b`
-- Characteristic UUID：`beb5483e-36e1-4688-b7f5-ea07361b26a8`
+- 舵机控制（`write`，8 字节）：`A5 A5 01 [rotation] [bAxis] [cAxis] [gripper] 00`
+- 示教移动（`write`，6 字节）：`A5 A5 02 [int8(x)] [int8(y)] [int8(z)]`（`-1` 编码为 `0xFF`）
+- 直线模组（`writeNoResponse`，5 字节）：`A5 A5 03 [floor(loc/256)] [loc%256]`
+- 独立夹爪（`writeNoResponse`，4 字节）：`A5 A5 04 [gripper]`
 
-控制字节统一放在 `miniprogram/utils/arm-protocol.js`：
+> 注：iOS 原工程不存在软件端 FK/IK 数学解算，示教空间运动由下位机直接解析 `0x02` 方向增量帧完成；小程序控制页中的 2D Canvas 机械臂连杆仅用于前端实时姿态可视化，不改变任何发往硬件的协议字节。若设备 BLE 特征在 Android/iOS 下仅声明支持单一写模式，`ble-service.js` 会按特征属性自动回退以兼容系统差异。
 
-- 舵机控制：`A5 A5 01 rotation bAxis cAxis gripper 00`
-- 示教移动：`A5 A5 02 x y z`
-- 直线轴：`A5 A5 03 high low`
-- 夹爪：`A5 A5 04 value`
-
-## 性能处理
-
-- BLE 写入通过 `miniprogram/utils/write-queue.js` 串行化，避免并发写入抢占。
-- 示教模式长按每 100ms 发送一次移动命令，并去重相同连续移动字节。
-- 滑杆拖动中只节流更新页面展示，松手后才写入 BLE，避免拖动时打满 JS 线程和蓝牙队列。
-- 页面使用原生小程序组件，不引入跨端框架，减少包体和运行时开销。
-
-## 本地验证
-
-当前可自动化验证的部分：
+## 自动化验证（无真机高置信度测试）
 
 ```bash
-npm test
+# 运行全部 32 项自动化测试 + 静态工程完整性校验
+npm run verify
 ```
 
-覆盖协议字节、预设动作、直线轴高低位、写队列串行化、连续移动去重、BLE 搜索排序、连接服务/特征解析、目标设备校验、写入参数和隐藏三连击入口。
+分别执行：
 
 ```bash
+# 1. 单元测试 + Swift 黄金向量对拍 + 虚拟机械臂全链路 E2E
+npm test
+
+# 2. 小程序静态完整性校验（4件套、JS 语法与零 Node/DOM 泄漏、WXML 标签闭合与事件 Handler 绑定、WXSS 语法、资源与路由）
 npm run verify:miniprogram
 ```
-
-校验小程序页面清单、JSON、资产引用、CommonJS 引用和页面跳转目标。
-
-```bash
-for f in $(find miniprogram scripts -name '*.js' -print); do node --check "$f" || exit 1; done
-```
-
-校验小程序和验证脚本的 JS 语法。
-
-另外已在临时目录用微信官方 `miniprogram-ci@2.1.31` 跑过 `checkCodeQuality`。首次扫描提示 WXML/WXSS 压缩和组件按需注入未开启；已在 `project.config.json` 开启 `minifyWXML` / `minifyWXSS`，并在 `miniprogram/app.json` 根级加入 `lazyCodeLoading: "requiredComponents"`。复扫后 11 项质量检查全部 `success: true`，主包大小约 158 KB。
-
-## 微信开发者工具和真机验证
-
-当前机器已通过 Homebrew 安装微信开发者工具 `wechatwebdevtools` 2.01.2510290，GUI 可以启动，CLI 位于 `/Applications/wechatwebdevtools.app/Contents/MacOS/cli`。
-
-GUI 已验证：用微信开发者工具打开仓库根目录，信任并编译后，模拟器成功加载 `pages/search/search`，能看到搜索页的标题、机械臂图标、状态文案和“搜索设备”按钮；开发者工具项目面板显示 0 个 Problems。工具控制台中剩余的是游客模式、基础库和系统信息告警，不是小程序页面 JS 崩溃。
-
-当前配置把 `project.config.json` / `project.private.config.json` 的 `libVersion` 固定为本机开发者工具可用的基础库版本，避免工具自动生成已下架的 `2.31.0` 后卡在 “Download Base Lib Version 2.31.0 Fail” 弹窗。
-
-CLI 仍不能作为可靠验证入口：当前环境里 CLI 服务端口可以开启，但 `cli open` / `cli islogin` 卡在 IDE 端口握手；工具写出的 `.ide` 端口和实际监听端口不一致，改用实际监听端口后返回 `426 Upgrade Required`。
-
-仓库也没有真实 AppID 和上传私钥。`miniprogram-ci` 的本地编译结果、预览和上传接口需要 AppID 和私钥参数；质量扫描已用临时 dummy key 跑通，未使用真实上传能力。
-
-真机验证时用微信开发者工具打开仓库根目录，确认 `project.config.json` 被识别，然后按这个顺序测：
-
-1. 搜索页启动后自动搜索 5 秒，附近 `Mini-Arm` 排在列表最前。
-2. 点击 `Mini-Arm` 后进入控制页。
-3. 搜索页图标三连击可以直接进入控制页，控制页图标三连击可以回到搜索页。
-4. `回原点` 发送 `A5 A5 01 5A 00 B4 00 00` 和直线轴归零。
-5. 调整旋转、B轴、C轴、夹爪滑杆，松手后机械臂响应。
-6. 调整直线轴滑杆，松手后直线模组响应。
-7. 动作 1/2/3 与 iOS 原预设一致。
-8. 进入示教模式后自动发送示教复位 `A5 A5 01 5A 28 82 00 00`。
-9. 长按上下左右/前后时机械臂连续移动，松手停止。
