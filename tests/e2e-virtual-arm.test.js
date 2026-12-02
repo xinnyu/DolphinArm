@@ -69,12 +69,13 @@ test('E2E full control loop: scan, filter, connect once, high-freq slider drag +
     await controlPage.stepControl({ currentTarget: { dataset: { key: 'cAxis', delta: '-5' } } });
     assert.equal(arm.state.cAxis, 175);
 
-    // Out-of-bounds slider value is safely clamped to hardware limits
+    // Out-of-bounds slider value is safely clamped to hardware limits and uses writeNoResponse for 0x03
     await controlPage.commitSlider({
       currentTarget: { dataset: { key: 'linearAxis' } },
       detail: { value: 9999 }
     });
     assert.equal(arm.state.linearAxis, 1500);
+    assert.equal(arm.receivedFrames[arm.receivedFrames.length - 1].writeType, 'writeNoResponse');
 
     // Presets action1/action2/action3 update servo axes without overwriting linearAxis
     await controlPage.applyPreset({ currentTarget: { dataset: { preset: 'action2' } } });
@@ -132,14 +133,16 @@ test('E2E teaching mode: auto-reset toast (commit 133c185), continuous hold + de
     assert.equal(arm.state.velY, 0);
     assert.equal(teachPage.data.activeAction, '');
 
-    // Gripper (0x04) and Linear Axis (0x03) independent controls in teach mode
+    // Gripper (0x04) and Linear Axis (0x03) independent controls in teach mode use writeNoResponse
     await teachPage.commitGripper({ detail: { value: 28 } });
     assert.equal(arm.state.gripper, 28);
     assert.deepEqual(arm.receivedFrames[arm.receivedFrames.length - 1].bytes, [0xa5, 0xa5, 0x04, 28]);
+    assert.equal(arm.receivedFrames[arm.receivedFrames.length - 1].writeType, 'writeNoResponse');
 
     await teachPage.commitLinearAxis({ detail: { value: 600 } });
     assert.equal(arm.state.linearAxis, 600);
     assert.deepEqual(arm.receivedFrames[arm.receivedFrames.length - 1].bytes, [0xa5, 0xa5, 0x03, 2, 88]);
+    assert.equal(arm.receivedFrames[arm.receivedFrames.length - 1].writeType, 'writeNoResponse');
 
     // Manual reset button -> sends teachingReset and shows "复位成功" (NOT auto-reset toast)
     teachPage.handleResetTap();
@@ -207,12 +210,21 @@ test('E2E fault resilience: bluetooth off, permission denied, connect timeout, m
     rtOff.cleanup();
   }
 
-  // 2) Permission denied
-  const rtPerm = createMiniProgramRuntime({ permissionDenied: true });
+  // 2) Permission denied prompts modal -> openSetting -> auto-rescan
+  const rtPerm = createMiniProgramRuntime({
+    permissionDenied: true,
+    autoConfirmModal: true,
+    openSettingAuth: { 'scope.bluetooth': true }
+  });
   try {
     const page = rtPerm.launch('/pages/search/search');
     await page.searchDevices();
-    assert.match(rtPerm.state.toasts[rtPerm.state.toasts.length - 1].title, /蓝牙权限/);
+    await sleep(10);
+    assert.equal(rtPerm.state.modals.length, 1);
+    assert.match(rtPerm.state.modals[0].confirmText, /去设置/);
+    assert.equal(rtPerm.state.openSettings.length, 1);
+    assert.equal(rtPerm.state.discovering, true);
+    assert.equal(page.data.permissionDenied, false);
   } finally {
     rtPerm.cleanup();
   }
@@ -230,7 +242,7 @@ test('E2E fault resilience: bluetooth off, permission denied, connect timeout, m
     rtTimeout.cleanup();
   }
 
-  // 4) Mid-motion disconnect stops timer cleanly & control page reconnect restores link
+  // 4) Mid-motion disconnect stops timer cleanly, shows single toast, blocks false reset preview, and allows reconnect from teach page
   const arm = new VirtualDolphinArm({ writeDelayMs: 5 });
   const rtDrop = createMiniProgramRuntime({ arm });
   try {
@@ -244,31 +256,97 @@ test('E2E fault resilience: bluetooth off, permission denied, connect timeout, m
     await sleep(30);
     const teachPage = rtDrop.currentPage();
 
+    await teachPage.commitGripper({ detail: { value: 25 } });
+    await teachPage.commitLinearAxis({ detail: { value: 780 } });
     teachPage.startMove({ currentTarget: { dataset: { action: 'right' } } });
     await sleep(25);
     assert.equal(teachPage.data.activeAction, 'right');
 
     // Sudden BLE link drop while button is held
     const framesAtDrop = arm.receivedFrames.length;
+    const toastsBeforeDrop = rtDrop.state.toasts.length;
+    const canvasDrawsBeforeDrop = rtDrop.state.canvasDraws;
+    const lastTxBeforeDrop = teachPage.data.lastTxHex;
     rtDrop.simulateDisconnect();
     await sleep(160);
 
-    // Timer must be halted, no runaway frames, UI shows disconnected
+    // Timer must be halted, no runaway frames, UI shows disconnected with single toast & background control skips canvas redraw
     assert.equal(teachPage.moveTimer, null);
     assert.equal(teachPage.data.activeAction, '');
     assert.equal(teachPage.data.connected, false);
+    assert.equal(teachPage.data.canReconnect, true);
     assert.equal(arm.receivedFrames.length, framesAtDrop);
+    assert.equal(rtDrop.state.toasts.length - toastsBeforeDrop, 1);
+    assert.equal(rtDrop.state.toasts[rtDrop.state.toasts.length - 1].title, '蓝牙已断开，运动已停止');
+    assert.equal(rtDrop.state.canvasDraws, canvasDrawsBeforeDrop);
 
-    // Return to control page and reconnect with one tap
+    // P0-3: Tapping RESET while disconnected (non-debug) must NOT fake preview reset or clear sliders
+    await teachPage.handleResetTap();
+    assert.equal(arm.receivedFrames.length, framesAtDrop);
+    assert.equal(rtDrop.state.toasts[rtDrop.state.toasts.length - 1].title, '请先连接机械臂');
+    assert.equal(teachPage.data.lastTxHex, lastTxBeforeDrop);
+    assert.equal(teachPage.data.gripperValue, 25);
+    assert.equal(teachPage.data.linearAxisValue, 780);
+
+    // P1-5: Reconnect directly from teach page
+    await teachPage.handleReconnect();
+    assert.equal(teachPage.data.connected, true);
+    assert.equal(teachPage.data.canReconnect, false);
+
+    // Return to control page -> onShow redraws canvas cleanly
     rtDrop.wx.navigateBack();
-    assert.equal(controlPage.data.canReconnect, true);
-    await controlPage.handleReconnect();
-    assert.equal(controlPage.data.connected, true);
+    assert.ok(rtDrop.state.canvasDraws > canvasDrawsBeforeDrop);
 
     await controlPage.applyPreset({ currentTarget: { dataset: { preset: 'action3' } } });
     assert.equal(arm.state.rotation, 50);
     assert.equal(arm.state.gripper, 35);
   } finally {
     rtDrop.cleanup();
+  }
+});
+
+test('E2E P0-2: returning to search while connected stays on search, supports return-to-control and disconnect/switch', async () => {
+  const arm = new VirtualDolphinArm({ writeDelayMs: 0 });
+  const rt = createMiniProgramRuntime({ arm });
+
+  try {
+    const searchPage = rt.launch('/pages/search/search');
+    await searchPage.searchDevices();
+    rt.emitDiscoveredDevices();
+    await searchPage.connectDevice({ currentTarget: { dataset: { index: 0 } } });
+    assert.equal(rt.currentPage().route, 'pages/control/control');
+
+    // Click "设备" on control page -> stays on search page (no bounce back!)
+    rt.currentPage().goSearchPage();
+    const returnedSearch = rt.currentPage();
+    assert.equal(returnedSearch.route, 'pages/search/search');
+    assert.equal(returnedSearch.data.connected, true);
+    assert.equal(arm.connected, true);
+
+    // Click "返回控制" -> navigates back to control page
+    returnedSearch.goControlPage();
+    assert.equal(rt.currentPage().route, 'pages/control/control');
+
+    // Triple-tap icon on control page while connected -> stays on search page
+    const controlAgain = rt.currentPage();
+    controlAgain.handleIconTap();
+    controlAgain.handleIconTap();
+    controlAgain.handleIconTap();
+    const searchAgain = rt.currentPage();
+    assert.equal(searchAgain.route, 'pages/search/search');
+    assert.equal(searchAgain.data.connected, true);
+
+    // Disconnect current device on search page, then reconnect -> auto-navigates to control page
+    await searchAgain.disconnectCurrent();
+    assert.equal(searchAgain.data.connected, false);
+    assert.equal(arm.connected, false);
+
+    await searchAgain.searchDevices();
+    rt.emitDiscoveredDevices();
+    await searchAgain.connectDevice({ currentTarget: { dataset: { index: 0 } } });
+    assert.equal(rt.currentPage().route, 'pages/control/control');
+    assert.equal(arm.connected, true);
+  } finally {
+    rt.cleanup();
   }
 });

@@ -11,7 +11,8 @@ class VirtualDolphinArm {
     this.properties = Object.assign({
       read: true,
       write: true,
-      writeWithoutResponse: true,
+      writeDefault: true,
+      writeNoResponse: true,
       notify: true
     }, options.properties);
 
@@ -74,6 +75,12 @@ function createMockCanvasContext() {
     lineWidth: 1,
     lineCap: 'butt',
     font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    save: fn('save'),
+    restore: fn('restore'),
+    rect: fn('rect'),
+    clip: fn('clip'),
     scale: fn('scale'),
     clearRect: fn('clearRect'),
     fillRect: fn('fillRect'),
@@ -103,6 +110,8 @@ function createMiniProgramRuntime(options = {}) {
     discovering: false,
     handlers: {},
     toasts: [],
+    modals: [],
+    openSettings: [],
     loadings: [],
     vibrations: [],
     navigations: [],
@@ -251,11 +260,26 @@ function createMiniProgramRuntime(options = {}) {
     showToast(opts) {
       state.toasts.push(opts);
     },
+    showModal(opts) {
+      state.modals.push(opts);
+      if (options.autoConfirmModal && opts && typeof opts.success === 'function') {
+        opts.success({ confirm: true, cancel: false });
+      }
+    },
+    openSetting(opts) {
+      state.openSettings.push(opts);
+      if (options.openSettingAuth && opts && typeof opts.success === 'function') {
+        if (options.openSettingAuth['scope.bluetooth']) {
+          state.permissionDenied = false;
+        }
+        opts.success({ authSetting: Object.assign({}, options.openSettingAuth) });
+      }
+    },
     showLoading(opts) {
       state.loadings.push({ type: 'show', title: opts && opts.title });
     },
-    hideLoading() {
-      state.loadings.push({ type: 'hide' });
+    hideLoading(opts) {
+      state.loadings.push({ type: 'hide', noConflict: Boolean(opts && opts.noConflict) });
     },
     vibrateShort(opts) {
       state.vibrations.push(opts || {});

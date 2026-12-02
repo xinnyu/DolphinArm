@@ -6,6 +6,8 @@ const {
   DEVICE_NAME,
   SERVICE_ID,
   CHARACTERISTIC_ID,
+  estimateDistance,
+  estimateSignalBars,
   resolveWriteType,
   formatBleError
 } = require('../miniprogram/utils/ble-service');
@@ -62,7 +64,8 @@ function createWxMock(overrides = {}) {
           properties: {
             read: true,
             write: true,
-            writeWithoutResponse: true,
+            writeDefault: true,
+            writeNoResponse: true,
             notify: true
           }
         }]
@@ -175,30 +178,112 @@ test('connect timeout sets status to timedOut and closes dangling connection', a
   assert.equal(global.wx.calls.some((call) => call[0] === 'closeBLEConnection'), true);
 });
 
-test('falls back writeType gracefully when hardware characteristic only exposes one write mode', async () => {
-  assert.equal(resolveWriteType(false, { write: true, writeWithoutResponse: false }), 'write');
-  assert.equal(resolveWriteType(true, { write: false, writeWithoutResponse: true }), 'writeNoResponse');
+test('uses WeChat standard writeDefault/writeNoResponse properties and falls back gracefully on single-mode characteristics', async () => {
+  // Standard WeChat properties
+  assert.equal(resolveWriteType(false, { write: true, writeDefault: true, writeNoResponse: true }), 'writeNoResponse');
+  assert.equal(resolveWriteType(true, { write: true, writeDefault: true, writeNoResponse: true }), 'write');
+  assert.equal(resolveWriteType(false, { write: true, writeDefault: true, writeNoResponse: false }), 'write');
+  assert.equal(resolveWriteType(true, { write: true, writeDefault: false, writeNoResponse: true }), 'writeNoResponse');
+  assert.equal(resolveWriteType(true, { write: false, writeNoResponse: true }), 'writeNoResponse');
+  // Legacy fallback compatibility
   assert.equal(resolveWriteType(false, { write: true, writeWithoutResponse: true }), 'writeNoResponse');
-  assert.equal(resolveWriteType(true, { write: true, writeWithoutResponse: true }), 'write');
 
+  // Dual-mode standard WeChat characteristic: 0x01/0x02 -> write, 0x03/0x04 -> writeNoResponse
+  global.wx = createWxMock();
+  const dualService = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
+  await dualService.connect({ deviceId: 'arm', name: DEVICE_NAME });
+  await dualService.sendServo({ rotation: 90, bAxis: 10, cAxis: 120, gripper: 5 });
+  await dualService.sendLinearAxis(500);
+  await dualService.sendGripper(20);
+  const dualWrites = global.wx.calls.filter((c) => c[0] === 'writeBLECharacteristicValue');
+  assert.equal(dualWrites.length, 3);
+  assert.equal(dualWrites[0][4], 'write');
+  assert.equal(dualWrites[1][4], 'writeNoResponse');
+  assert.equal(dualWrites[2][4], 'writeNoResponse');
+
+  // Single-mode writeDefault-only characteristic -> 0x04 falls back to write
   global.wx = createWxMock({
     getBLEDeviceCharacteristics(options) {
       options.success({
         characteristics: [{
           uuid: CHARACTERISTIC_ID,
-          properties: { write: true, writeWithoutResponse: false, notify: false }
+          properties: { write: true, writeDefault: true, writeNoResponse: false, notify: false }
         }]
       });
     }
   });
-  const service = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
-  await service.connect({ deviceId: 'arm', name: DEVICE_NAME });
-  await service.sendGripper(20);
+  const writeOnlyService = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
+  await writeOnlyService.connect({ deviceId: 'arm', name: DEVICE_NAME });
+  await writeOnlyService.sendGripper(20);
 
   const writes = global.wx.calls.filter((c) => c[0] === 'writeBLECharacteristicValue');
   assert.equal(writes.length, 1);
   assert.equal(writes[0][4], 'write');
   assert.deepEqual(writes[0][5], [0xa5, 0xa5, 0x04, 20]);
+
+  // Single-mode writeNoResponse-only characteristic -> 0x01 falls back to writeNoResponse (avoids 10007)
+  global.wx = createWxMock({
+    getBLEDeviceCharacteristics(options) {
+      options.success({
+        characteristics: [{
+          uuid: CHARACTERISTIC_ID,
+          properties: { write: true, writeDefault: false, writeNoResponse: true, notify: false }
+        }]
+      });
+    }
+  });
+  const noRespOnlyService = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
+  await noRespOnlyService.connect({ deviceId: 'arm', name: DEVICE_NAME });
+  await noRespOnlyService.sendServo({ rotation: 90, bAxis: 0, cAxis: 180, gripper: 0 });
+  const noRespWrites = global.wx.calls.filter((c) => c[0] === 'writeBLECharacteristicValue');
+  assert.equal(noRespWrites.length, 1);
+  assert.equal(noRespWrites[0][4], 'writeNoResponse');
+});
+
+test('treats non-negative RSSI (including iOS RSSI=127) as unknown distance and 0 bars', async () => {
+  assert.equal(estimateDistance(0), -1);
+  assert.equal(estimateDistance(127), -1);
+  assert.equal(estimateSignalBars(0), 0);
+  assert.equal(estimateSignalBars(127), 0);
+
+  global.wx = createWxMock();
+  const service = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
+  await service.startSearch();
+  global.wx.handlers.deviceFound({
+    devices: [
+      { deviceId: 'ios-unknown', name: 'Unknown127', RSSI: 127 },
+      { deviceId: 'near', name: 'NearNode', RSSI: -52 }
+    ]
+  });
+  service.stopSearch();
+
+  assert.deepEqual(service.devices.map((d) => d.deviceId), ['near', 'ios-unknown']);
+  assert.equal(service.devices[1].distanceText, '--');
+  assert.equal(service.devices[1].rssiText, '--');
+  assert.equal(service.devices[1].signalBars, 0);
+});
+
+test('writeRaw error 10006 reconciles disconnected state and sendBackToOrigin handles rejection cleanly', async () => {
+  global.wx = createWxMock({
+    writeBLECharacteristicValue(options) {
+      options.fail({ errCode: 10006, errMsg: 'writeBLECharacteristicValue:fail no connection' });
+    }
+  });
+  const service = new DolphinBleService({ queueConfig: { noResponseDelayMs: 0 } });
+  await service.connect({ deviceId: 'arm', name: DEVICE_NAME });
+
+  let unhandled = false;
+  const onUnhandled = () => { unhandled = true; };
+  process.once('unhandledRejection', onUnhandled);
+  try {
+    await assert.rejects(() => service.sendBackToOrigin(), /已断开/);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(service.connected, false);
+    assert.equal(service.status, 'disconnected');
+    assert.equal(unhandled, false);
+  } finally {
+    process.removeListener('unhandledRejection', onUnhandled);
+  }
 });
 
 test('disconnect event clears pending queue and reconnect restores previous Mini-Arm device', async () => {
